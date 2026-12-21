@@ -45,6 +45,26 @@
   font-weight: 600;
 }
 
+.actions {
+  display: flex;
+  gap: 6px;
+}
+
+.editButton {
+  padding: 6px 12px;
+  border: 1px solid #2563eb;
+  border-radius: 6px;
+  background: #fff;
+  color: #2563eb;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.editButton:hover {
+  background: #2563eb;
+  color: #fff;
+}
+
 .button {
   padding: 6px 12px;
   border: 1px solid #ef4444;

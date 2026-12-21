@@ -45,6 +45,15 @@ export async function createNote(payload: NewNote): Promise<Note> {
   return data;
 }
 
+/** Оновити нотатку за id (усі поля необов'язкові). */
+export async function updateNote(
+  id: string,
+  payload: Partial<NewNote>,
+): Promise<Note> {
+  const { data } = await http.patch<Note>(`/notes/${id}`, payload);
+  return data;
+}
+
 /** Видалити нотатку за id. */
 export async function deleteNote(id: string): Promise<Note> {
   const { data } = await http.delete<Note>(`/notes/${id}`);

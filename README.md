@@ -34,8 +34,17 @@ npm run dev
 ## Що є
 
 - `src/types/note.ts` — `Note`, `NoteTag`, `NewNote`
-- `src/services/noteService.ts` — `fetchNotes`, `createNote`, `deleteNote`
+- `src/services/noteService.ts` — `fetchNotes`, `createNote`, `updateNote`, `deleteNote`
 - `src/components/` — `App`, `NoteList`, `Modal`, `NoteForm`, `Pagination`,
   `SearchBox`, `Loader`, `ErrorMessage` (кожен у своїй папці з `.module.css`)
 
 Бекенд: https://notehub-public.goit.study/api/docs
+
+## Можливості
+
+- список нотаток з пагінацією (12 на сторінку)
+- пошук із debounce 500 мс
+- створення нотатки у модальному вікні (Formik + Yup)
+- **редагування нотатки** — кнопка Edit відкриває ту саму форму з заповненими
+  полями, зберігає через `PATCH /notes/:id`
+- видалення нотатки

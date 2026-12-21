@@ -1,12 +1,19 @@
 import { ErrorMessage, Field, Form, Formik } from "formik";
 import * as Yup from "yup";
 
-import { NOTE_TAGS, type NewNote, type NoteTag } from "../../types/note";
+import {
+  NOTE_TAGS,
+  type NewNote,
+  type Note,
+  type NoteTag,
+} from "../../types/note";
 import css from "./NoteForm.module.css";
 
 interface NoteFormProps {
   onSubmit: (values: NewNote) => void;
   onCancel: () => void;
+  /** Якщо передано — форма працює як редагування наявної нотатки. */
+  initialNote?: Note;
 }
 
 const validationSchema = Yup.object({
@@ -21,19 +28,29 @@ const validationSchema = Yup.object({
     .required("Tag is required"),
 });
 
-const initialValues: NewNote = {
+const emptyValues: NewNote = {
   title: "",
   content: "",
   tag: "Todo",
 };
 
+function toFormValues(note?: Note): NewNote {
+  return note
+    ? { title: note.title, content: note.content, tag: note.tag }
+    : emptyValues;
+}
+
 export default function NoteForm({
   onSubmit,
   onCancel,
+  initialNote,
 }: NoteFormProps): React.JSX.Element {
+  const isEditing = Boolean(initialNote);
+
   return (
     <Formik<NewNote>
-      initialValues={initialValues}
+      initialValues={toFormValues(initialNote)}
+      enableReinitialize
       validationSchema={validationSchema}
       onSubmit={(values: NewNote, { resetForm }) => {
         onSubmit({
@@ -107,7 +124,7 @@ export default function NoteForm({
               className={css.submitButton}
               disabled={isSubmitting}
             >
-              Create note
+              {isEditing ? "Save note" : "Create note"}
             </button>
           </div>
         </Form>

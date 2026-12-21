@@ -14,7 +14,12 @@ import NoteForm from "../NoteForm/NoteForm";
 import NoteList from "../NoteList/NoteList";
 import Pagination from "../Pagination/Pagination";
 import SearchBox from "../SearchBox/SearchBox";
-import { createNote, deleteNote, fetchNotes } from "../../services/noteService";
+import {
+  createNote,
+  deleteNote,
+  fetchNotes,
+  updateNote,
+} from "../../services/noteService";
 import type { NewNote, Note } from "../../types/note";
 import css from "./App.module.css";
 
@@ -24,6 +29,7 @@ export default function App(): React.JSX.Element {
   const [page, setPage] = useState<number>(1);
   const [search, setSearch] = useState<string>("");
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [editingNote, setEditingNote] = useState<Note | null>(null);
   const queryClient = useQueryClient();
 
   const handleSearch = useDebouncedCallback((value: string): void => {
@@ -44,6 +50,16 @@ export default function App(): React.JSX.Element {
     mutationFn: (payload: NewNote) => createNote(payload),
     onSuccess: async () => {
       setIsModalOpen(false);
+      await queryClient.invalidateQueries({ queryKey: ["notes"] });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: NewNote }) =>
+      updateNote(id, payload),
+    onSuccess: async () => {
+      setIsModalOpen(false);
+      setEditingNote(null);
       await queryClient.invalidateQueries({ queryKey: ["notes"] });
     },
   });
@@ -69,7 +85,10 @@ export default function App(): React.JSX.Element {
         <button
           className={css.button}
           type="button"
-          onClick={() => setIsModalOpen(true)}
+          onClick={() => {
+            setEditingNote(null);
+            setIsModalOpen(true);
+          }}
         >
           Create note +
         </button>
@@ -89,17 +108,36 @@ export default function App(): React.JSX.Element {
           notes={notes}
           isDeleting={isFetching || deleteMutation.isPending}
           onDelete={(id: string) => deleteMutation.mutate(id)}
+          onEdit={(note: Note) => {
+            setEditingNote(note);
+            setIsModalOpen(true);
+          }}
         />
       )}
 
       {isModalOpen && (
-        <Modal onClose={() => setIsModalOpen(false)}>
+        <Modal
+          onClose={() => {
+            setIsModalOpen(false);
+            setEditingNote(null);
+          }}
+        >
           {createMutation.isError && (
-            <ErrorMessage message="Could not create the note. Please try again." />
+            <ErrorMessage message="Could not save the note. Please try again." />
           )}
           <NoteForm
-            onCancel={() => setIsModalOpen(false)}
-            onSubmit={(values: NewNote) => createMutation.mutate(values)}
+            initialNote={editingNote ?? undefined}
+            onCancel={() => {
+              setIsModalOpen(false);
+              setEditingNote(null);
+            }}
+            onSubmit={(values: NewNote) => {
+              if (editingNote) {
+                updateMutation.mutate({ id: editingNote.id, payload: values });
+              } else {
+                createMutation.mutate(values);
+              }
+            }}
           />
         </Modal>
       )}
