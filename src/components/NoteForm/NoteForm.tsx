@@ -1,0 +1,117 @@
+import { ErrorMessage, Field, Form, Formik } from "formik";
+import * as Yup from "yup";
+
+import { NOTE_TAGS, type NewNote, type NoteTag } from "../../types/note";
+import css from "./NoteForm.module.css";
+
+interface NoteFormProps {
+  onSubmit: (values: NewNote) => void;
+  onCancel: () => void;
+}
+
+const validationSchema = Yup.object({
+  title: Yup.string()
+    .trim()
+    .min(3, "Title must be at least 3 characters")
+    .max(50, "Title must be at most 50 characters")
+    .required("Title is required"),
+  content: Yup.string().max(500, "Content must be at most 500 characters"),
+  tag: Yup.string()
+    .oneOf(NOTE_TAGS, "Choose one of the suggested tags")
+    .required("Tag is required"),
+});
+
+const initialValues: NewNote = {
+  title: "",
+  content: "",
+  tag: "Todo",
+};
+
+export default function NoteForm({
+  onSubmit,
+  onCancel,
+}: NoteFormProps): React.JSX.Element {
+  return (
+    <Formik<NewNote>
+      initialValues={initialValues}
+      validationSchema={validationSchema}
+      onSubmit={(values: NewNote, { resetForm }) => {
+        onSubmit({
+          title: values.title.trim(),
+          content: values.content.trim(),
+          tag: values.tag,
+        });
+        resetForm();
+      }}
+    >
+      {({ isSubmitting }: { isSubmitting: boolean }): React.JSX.Element => (
+        <Form className={css.form}>
+          <div className={css.formGroup}>
+            <label htmlFor="title">Title</label>
+            <Field id="title" type="text" name="title" className={css.input} />
+            <ErrorMessage name="title">
+              {(message: string): React.JSX.Element => (
+                <span {...{ name: "title" }} className={css.error}>
+                  {message}
+                </span>
+              )}
+            </ErrorMessage>
+          </div>
+
+          <div className={css.formGroup}>
+            <label htmlFor="content">Content</label>
+            <Field
+              as="textarea"
+              id="content"
+              name="content"
+              rows={8}
+              className={css.textarea}
+            />
+            <ErrorMessage name="content">
+              {(message: string): React.JSX.Element => (
+                <span {...{ name: "content" }} className={css.error}>
+                  {message}
+                </span>
+              )}
+            </ErrorMessage>
+          </div>
+
+          <div className={css.formGroup}>
+            <label htmlFor="tag">Tag</label>
+            <Field as="select" id="tag" name="tag" className={css.select}>
+              {NOTE_TAGS.map((tag: NoteTag) => (
+                <option key={tag} value={tag}>
+                  {tag}
+                </option>
+              ))}
+            </Field>
+            <ErrorMessage name="tag">
+              {(message: string): React.JSX.Element => (
+                <span {...{ name: "tag" }} className={css.error}>
+                  {message}
+                </span>
+              )}
+            </ErrorMessage>
+          </div>
+
+          <div className={css.actions}>
+            <button
+              type="button"
+              className={css.cancelButton}
+              onClick={onCancel}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className={css.submitButton}
+              disabled={isSubmitting}
+            >
+              Create note
+            </button>
+          </div>
+        </Form>
+      )}
+    </Formik>
+  );
+}
