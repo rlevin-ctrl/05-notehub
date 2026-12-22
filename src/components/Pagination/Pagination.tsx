@@ -1,11 +1,16 @@
+import type { ComponentType } from "react";
 import ReactPaginateModule from "react-paginate";
-
-// react-paginate віддає компонент або як default, або як module.exports (CJS-інтероп)
-const ReactPaginate =
-  (ReactPaginateModule as unknown as { default?: typeof ReactPaginateModule })
-    .default ?? ReactPaginateModule;
+import type { ReactPaginateProps } from "react-paginate";
 
 import css from "./Pagination.module.css";
+
+type ModuleWithDefault<T> = { default: T };
+
+const ReactPaginate = (
+  ReactPaginateModule as unknown as ModuleWithDefault<
+    ComponentType<ReactPaginateProps>
+  >
+).default;
 
 interface PaginationProps {
   pageCount: number;
@@ -24,7 +29,7 @@ export default function Pagination({
       pageRangeDisplayed={3}
       marginPagesDisplayed={1}
       forcePage={currentPage - 1}
-      onPageChange={({ selected }: { selected: number }) =>
+      onPageChange={({ selected }: { selected: number }): void =>
         onPageChange(selected + 1)
       }
       containerClassName={css.pagination}

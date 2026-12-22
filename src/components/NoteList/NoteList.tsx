@@ -1,19 +1,27 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+import { deleteNote } from "../../services/noteService";
 import type { Note } from "../../types/note";
 import css from "./NoteList.module.css";
 
 interface NoteListProps {
   notes: Note[];
-  isDeleting?: boolean;
-  onDelete: (id: string) => void;
   onEdit: (note: Note) => void;
 }
 
 export default function NoteList({
   notes,
-  isDeleting = false,
-  onDelete,
   onEdit,
 }: NoteListProps): React.JSX.Element {
+  const queryClient = useQueryClient();
+
+  const deleteMutation = useMutation<Note, Error, string>({
+    mutationFn: (id: string): Promise<Note> => deleteNote(id),
+    onSuccess: async (): Promise<void> => {
+      await queryClient.invalidateQueries({ queryKey: ["notes"] });
+    },
+  });
+
   return (
     <ul className={css.list}>
       {notes.map((note: Note) => (
@@ -33,8 +41,8 @@ export default function NoteList({
               <button
                 className={css.button}
                 type="button"
-                disabled={isDeleting}
-                onClick={() => onDelete(note.id)}
+                disabled={deleteMutation.isPending}
+                onClick={() => deleteMutation.mutate(note.id)}
               >
                 Delete
               </button>

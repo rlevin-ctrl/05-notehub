@@ -1,6 +1,8 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ErrorMessage, Field, Form, Formik } from "formik";
 import * as Yup from "yup";
 
+import { createNote, updateNote } from "../../services/noteService";
 import {
   NOTE_TAGS,
   type NewNote,
@@ -10,9 +12,8 @@ import {
 import css from "./NoteForm.module.css";
 
 interface NoteFormProps {
-  onSubmit: (values: NewNote) => void;
-  onCancel: () => void;
-  /** Якщо передано — форма працює як редагування наявної нотатки. */
+  onClose: () => void;
+  /** Якщо передано — форма редагує наявну нотатку. */
   initialNote?: Note;
 }
 
@@ -41,24 +42,33 @@ function toFormValues(note?: Note): NewNote {
 }
 
 export default function NoteForm({
-  onSubmit,
-  onCancel,
+  onClose,
   initialNote,
 }: NoteFormProps): React.JSX.Element {
+  const queryClient = useQueryClient();
   const isEditing = Boolean(initialNote);
+
+  const mutation = useMutation<Note, Error, NewNote>({
+    mutationFn: (payload: NewNote): Promise<Note> =>
+      initialNote ? updateNote(initialNote.id, payload) : createNote(payload),
+    onSuccess: async (): Promise<void> => {
+      await queryClient.invalidateQueries({ queryKey: ["notes"] });
+      onClose();
+    },
+  });
 
   return (
     <Formik<NewNote>
       initialValues={toFormValues(initialNote)}
       enableReinitialize
       validationSchema={validationSchema}
-      onSubmit={(values: NewNote, { resetForm }) => {
-        onSubmit({
+      onSubmit={(values: NewNote, { resetForm }): void => {
+        mutation.mutate({
           title: values.title.trim(),
           content: values.content.trim(),
           tag: values.tag,
         });
-        resetForm();
+        if (!isEditing) resetForm();
       }}
     >
       {({ isSubmitting }: { isSubmitting: boolean }): React.JSX.Element => (
@@ -111,18 +121,22 @@ export default function NoteForm({
             </ErrorMessage>
           </div>
 
+          {mutation.isError && (
+            <p className={css.error}>Could not save the note. Try again.</p>
+          )}
+
           <div className={css.actions}>
             <button
               type="button"
               className={css.cancelButton}
-              onClick={onCancel}
+              onClick={onClose}
             >
               Cancel
             </button>
             <button
               type="submit"
               className={css.submitButton}
-              disabled={isSubmitting}
+              disabled={isSubmitting || mutation.isPending}
             >
               {isEditing ? "Save note" : "Create note"}
             </button>
